@@ -1,0 +1,33 @@
+{
+  "name": "smart-workspace-allocation-system",
+  "version": "1.0.0",
+  "description": "Smart Office Seat & Co-working Space Allocation System (DBMS Capstone Project 3 - MySQL + MongoDB)",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "setup": "node scripts/setup_all.js",
+    "verify:concurrency": "node scripts/verify_concurrency.js",
+    "verify:security": "node scripts/verify_security.js",
+    "verify:all": "node scripts/verify_all.js",
+    "test": "node --test tests/integration.test.js"
+  },
+  "keywords": [
+    "dbms",
+    "mysql",
+    "mongodb",
+    "coworking",
+    "capstone",
+    "concurrency",
+    "rbac"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "helmet": "^8.0.0",
+    "mongodb": "^6.10.0",
+    "mysql2": "^3.11.3"
+  }
+}

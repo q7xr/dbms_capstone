@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartSpace | Office Seat & Co-Working Allocation System</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">S3</div>
+        <div>
+          <h1>SmartSpace Allocation Console</h1>
+        </div>
+      </div>
+      <div class="health-strip" id="healthStrip">
+        <span class="pill pill-muted">Checking DB Health...</span>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="overview">Overview &amp; KPIs</button>
+      <button class="tab" data-tab="finder">Availability &amp; Booking</button>
+      <button class="tab" data-tab="bookings">Bookings &amp; Access</button>
+      <button class="tab" data-tab="analytics">Insights</button>
+    </nav>
+
+    <main class="content">
+      <!-- TAB 1: OVERVIEW -->
+      <section class="tab-panel active" id="tab-overview">
+        <div class="kpi-grid" id="kpiGrid"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2>Zone Utilization Ranking (Window Function: DENSE_RANK)</h2>
+              <button class="btn btn-sm" id="btnRefreshOverview">Refresh</button>
+            </div>
+            <div class="table-wrap" id="zoneRankTable"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2>Peak Booking Hours (Window Share %)</h2>
+            </div>
+            <div id="peakHoursChart" class="bar-chart"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h2>Daily Occupancy &amp; 7-Day Rolling Average (Multi-CTE + Window Frame)</h2>
+          </div>
+          <div class="table-wrap" id="dailyOccupancyTable"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: AVAILABILITY & BOOKING -->
+      <section class="tab-panel" id="tab-finder">
+        <div class="card">
+          <div class="card-header">
+            <h2>Search Available Workspaces (Interval + Capacity >= 20 Filter)</h2>
+            <button class="btn btn-secondary btn-sm" id="btnPresetCap20">Preset: Rooms Capacity &ge; 20</button>
+          </div>
+          <form id="searchForm" class="form-row">
+            <label>Start Time
+              <input type="datetime-local" id="searchStart" required />
+            </label>
+            <label>End Time
+              <input type="datetime-local" id="searchEnd" required />
+            </label>
+            <label>Min Capacity
+              <input type="number" id="searchMinCap" value="1" min="1" max="500" />
+            </label>
+            <label>Type
+              <select id="searchType">
+                <option value="">All (Desk &amp; Room)</option>
+                <option value="DESK">DESK</option>
+                <option value="ROOM">ROOM</option>
+              </select>
+            </label>
+            <label>Office
+              <select id="searchOffice">
+                <option value="">All Offices</option>
+                <option value="BLR-HQ">BLR-HQ</option>
+                <option value="HYD-TECH">HYD-TECH</option>
+                <option value="PUN-HUB">PUN-HUB</option>
+              </select>
+            </label>
+            <button type="submit" class="btn btn-primary">Search Availability</button>
+          </form>
+          <div id="searchResults" class="table-wrap"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2>Create Atomic Booking (<code>sp_create_booking</code>)</h2>
+            </div>
+            <form id="bookingForm" class="stack-form">
+              <div class="form-grid-2">
+                <label>Employee
+                  <select id="bookEmpId" required></select>
+                </label>
+                <label>Resource ID
+                  <input type="number" id="bookResourceId" min="1" required
+                    placeholder="Select from search or enter ID" />
+                </label>
+                <label>Start Time
+                  <input type="datetime-local" id="bookStart" required />
+                </label>
+                <label>End Time
+                  <input type="datetime-local" id="bookEnd" required />
+                </label>
+                <label>Attendees
+                  <input type="number" id="bookAttendees" value="1" min="1" max="500" required />
+                </label>
+                <label>Purpose
+                  <input type="text" id="bookPurpose" value="Team Collaboration" required />
+                </label>
+              </div>
+              <button type="submit" class="btn btn-primary">Reserve Atomically</button>
+              <div id="bookingFeedback" class="feedback"></div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Live Current Availability View + Hardware Profile</h2>
+              <button class="btn btn-sm" id="btnLoadCurrentView">Reload View</button>
+            </div>
+            <div id="currentViewTable" class="table-wrap scroll-md"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: BOOKINGS & ACCESS -->
+      <section class="tab-panel" id="tab-bookings">
+        <div class="card">
+          <div class="card-header">
+            <h2>Reservations, Check-In / Check-Out &amp; Cancellations</h2>
+            <div class="actions-inline">
+              <select id="bookingStatusFilter">
+                <option value="">All Statuses</option>
+                <option value="CONFIRMED">CONFIRMED</option>
+                <option value="CHECKED_IN">CHECKED_IN</option>
+                <option value="COMPLETED">COMPLETED</option>
+                <option value="NO_SHOW">NO_SHOW</option>
+                <option value="CANCELLED">CANCELLED</option>
+              </select>
+              <button class="btn btn-secondary btn-sm" id="btnNoShowSweep">Run Cursor No-Show Sweep</button>
+              <button class="btn btn-sm" id="btnReloadBookings">Refresh</button>
+            </div>
+          </div>
+          <div id="sweepFeedback" class="feedback"></div>
+          <div id="bookingsTable" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: CONCURRENCY LAB -->
+      <section class="tab-panel" id="tab-concurrency">
+        <div class="card">
+          <div class="card-header">
+            <h2>Mandatory Two-Session Concurrency Test: Desk 102 (10:00–12:00 vs 11:00–13:00)</h2>
+            <button class="btn btn-primary" id="btnRunConcurrency">Execute Live 2-Session Race Test</button>
+          </div>
+          <p class="muted">
+            Demonstrates two independent MySQL TCP connections at <code>REPEATABLE READ</code> isolation competing for
+            <strong>DESK-102</strong>. Session 1 acquires an exclusive <code>SELECT ... FOR UPDATE</code> row lock on
+            <code>workspace_resource</code>; Session 2 blocks until Session 1 commits, then detects the overlap via
+            locking read
+            and rolls back cleanly.
+          </p>
+          <div id="concurrencyOutput" class="timeline-box">Click "Execute Live 2-Session Race Test" to run against MySQL
+            8.0.</div>
+        </div>
+      </section>
+
+      <!-- TAB 5: ANALYTICS & CO4 MONGODB -->
+      <section class="tab-panel" id="tab-analytics">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2>Reservations Without Check-In (No-Shows)</h2>
+            </div>
+            <div id="noShowEmpTable" class="table-wrap"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2>Resources Below Average Utilization</h2>
+            </div>
+            <div id="belowAvgTable" class="table-wrap scroll-md"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>CO4 Star Schema Utilization Mart (<code>sp_refresh_utilization_mart</code>)</h2>
+            <button class="btn btn-secondary btn-sm" id="btnRefreshMart">Run ETL Mart Refresh</button>
+          </div>
+          <div id="martTable" class="table-wrap"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2>Environmental &amp; Sensor Aggregation</h2>
+              <button class="btn btn-sm" id="btnReloadMongo">Refresh Mongo Insights</button>
+            </div>
+            <div id="mongoEnvTable" class="table-wrap"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2>Polyglot Reconciliation: MySQL Bookings vs MongoDB Sensors</h2>
+            </div>
+            <div id="crossStoreTable" class="table-wrap scroll-md"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>MongoDB Metadata Editor (<code>workspace_profiles</code> Maintenance Log)</h2>
+          </div>
+          <form id="mongoUpdateForm" class="form-row">
+            <label>Resource Code
+              <input type="text" id="mongoResCode" value="DESK-102" required />
+            </label>
+            <label>Maintenance Note / Inspection
+              <input type="text" id="mongoMaintIssue" placeholder="e.g., Replaced USB-C cable" required />
+            </label>
+            <label>Status
+              <select id="mongoMaintStatus">
+                <option value="RESOLVED">RESOLVED</option>
+                <option value="OPEN">OPEN</option>
+              </select>
+            </label>
+            <button type="submit" class="btn btn-primary">Append to MongoDB Document</button>
+          </form>
+          <div id="mongoUpdateFeedback" class="feedback"></div>
+        </div>
+      </section>
+
+      <!-- TAB 6: SECURITY & RBAC -->
+      <section class="tab-panel" id="tab-security">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2>SQL Injection Prevention Lab (Parameterized Prepared Statements)</h2>
+            </div>
+            <form id="sqliForm" class="form-row">
+              <label style="flex:1">Search Term or Injection Payload
+                <input type="text" id="sqliInput" value="' OR '1'='1" required />
+              </label>
+              <button type="submit" class="btn btn-primary">Run Safe Query</button>
+            </form>
+            <div class="actions-inline" style="margin-top:8px">
+              <button class="btn btn-sm" data-payload="' OR '1'='1">Payload: <code>' OR '1'='1</code></button>
+              <button class="btn btn-sm" data-payload="'; DROP TABLE booking; --">Payload:
+                <code>'; DROP TABLE booking; --</code></button>
+              <button class="btn btn-sm" data-payload="Aarav">Benign: <code>Aarav</code></button>
+            </div>
+            <pre id="sqliOutput" class="code-box">Submit a search term to inspect parameterized execution.</pre>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Live MySQL 8.0 RBAC Role Enforcement Matrix</h2>
+              <button class="btn btn-primary btn-sm" id="btnVerifyRbac">Verify All 4 Roles Live</button>
+            </div>
+            <div id="rbacTable" class="table-wrap">Click "Verify All 4 Roles Live" to test least-privilege enforcement
+              against MySQL.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/app.js"></script>
+</body>
+
+</html>
